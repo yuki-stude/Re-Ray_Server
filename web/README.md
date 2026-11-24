@@ -3,7 +3,7 @@
 担当: やま ／ 作成: 2026-11-06 ／ 状態: 全画面が、偽のサーバー（mock.js）と本物のサーバー（src/）の両方で動く
 
 > 2026-11-06: やまさんの `reray-app/admin` を、Re-Ray_Server の `web/` に取り込んだ。
-> 本物のサーバーは `reray-app/server`（JavaScript）から `src/`（TypeScript）に替わり、API の形は `docs/INTERFACES_2026-10-23.md` §4 になった。
+> 本物のサーバーは `reray-app/server`（JavaScript）から `src/`（TypeScript）に替わり、API の形は `docs/INTERFACES_2026-11-24.md` §4 になった。
 > 画面の HTML・`common.js` はそのまま。形の違いは `js/api.js` の中で直している（下の「本物のサーバーにつなぐとき」）。
 
 素の HTML + CSS + JavaScript。ビルドや追加のインストールはいらない。
@@ -52,7 +52,7 @@ serve.js      偽のサーバーで開くための小さなサーバー（npm ru
 ## 本物のサーバーにつなぐとき
 
 本物のサーバーで開くと、サーバーが `js/mode.js` で `CONFIG.API_MODE = 'server'` にし、`js/api.js` が `/api/...` を呼ぶ。
-API の一覧と形は `docs/INTERFACES_2026-10-23.md` §4。画面とのおもな違いと、`api.js` での直し方:
+API の一覧と形は `docs/INTERFACES_2026-11-24.md` §4。画面とのおもな違いと、`api.js` での直し方:
 
 | 画面の形（mock.js と同じ） | 本物の API の形 | api.js での直し方 |
 |---|---|---|
