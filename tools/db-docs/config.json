@@ -1,0 +1,275 @@
+{
+  "_説明": "DB設計書の生成(tools/db-docs.ts)が使う手書きの設定。表と列の形は db/init の SQL から自動で読むので、ここに書くのは SQL から読めないことだけ。",
+  "groups": [
+    {
+      "name": "一覧表(管理画面で編集する)",
+      "tables": [
+        "positions",
+        "signal_codes",
+        "instruction_codes"
+      ]
+    },
+    {
+      "name": "端末とチャンネル",
+      "tables": [
+        "devices",
+        "device_events",
+        "channels",
+        "channel_members"
+      ]
+    },
+    {
+      "name": "上り(現場 → 本部)",
+      "tables": [
+        "signals",
+        "lora_frames",
+        "voice_clips"
+      ]
+    },
+    {
+      "name": "下り(本部 → 現場)",
+      "tables": [
+        "messages",
+        "message_deliveries"
+      ]
+    },
+    {
+      "name": "記録・設定",
+      "tables": [
+        "events",
+        "server_settings",
+        "admins"
+      ]
+    }
+  ],
+  "_tableDescriptions": "SQL のコメントだけでは説明が足りない表。書いた表は SQL のコメントの代わりにこちらを使う",
+  "tableDescriptions": {
+    "channels": "チャンネル【案】。direct = 本部とその端末の 1 対 1(端末ごとに 1 つ。サーバーが作る)、group = 管理画面で作るグループ。id は端末とやり取りする ch。1 台が入れるのは 8 個まで(サーバーのコードで確かめる)",
+    "channel_members": "グループのチャンネルに入っている端末(チャンネルを消すと一緒に消える)",
+    "events": "受信・送信の原本。解釈の前に受け取ったそのままを残す(壊れた JSON・遺言・下りの記録も)。LoRa の生データは lora_frames で別",
+    "voice_clips": "音声【案】。端末が POST /api/voice で送った音の記録。音のファイルそのものは DB に入れず、サーバーのフォルダー(VOICE_DIR)に置く。文字起こしが終わったら messages(kind = transcript)として配り、message_id に結ぶ",
+    "server_settings": "端末に配る設定の版(config_rev)など、1 つだけの値"
+  },
+  "_softRefs": "外部キーは無いが、番号でほかの表を指している列。03_server.sql で外した外部キーは SQL から自動で拾うので、ここには書かない",
+  "softRefs": [
+    {
+      "table": "messages",
+      "column": "channel_id",
+      "refTable": "channels",
+      "refColumn": "id",
+      "note": "チャンネルを消しても番号は残す"
+    },
+    {
+      "table": "messages",
+      "column": "from_device_id",
+      "refTable": "devices",
+      "refColumn": "id",
+      "note": "NULL = 本部"
+    },
+    {
+      "table": "voice_clips",
+      "column": "channel_id",
+      "refTable": "channels",
+      "refColumn": "id",
+      "note": "チャンネルを消しても番号は残す"
+    },
+    {
+      "table": "voice_clips",
+      "column": "message_id",
+      "refTable": "messages",
+      "refColumn": "id",
+      "note": "文字起こしを配った文"
+    }
+  ],
+  "_erLayout": "ER 図(docs/DB_ER図.drawio)の箱の並び。左の列から順に、上から並べる。ここに無い表は右端の列に足される",
+  "erLayout": [
+    [
+      "signal_codes",
+      "positions",
+      "instruction_codes"
+    ],
+    [
+      "signals",
+      "lora_frames",
+      "device_events"
+    ],
+    [
+      "devices"
+    ],
+    [
+      "channels",
+      "channel_members",
+      "voice_clips",
+      "message_deliveries"
+    ],
+    [
+      "messages",
+      "events",
+      "server_settings",
+      "admins"
+    ]
+  ],
+  "_logicalNames": "表と列の日本語の名前(論理名)。ER 図はこの名前で描く(授業の ER 図と同じ形)。無い列は英語の名前のまま出て、生成のときに知らせる",
+  "logicalNames": {
+    "positions": {
+      "_": "ポジション",
+      "id": "ポジション番号",
+      "name": "ポジション名",
+      "note": "メモ",
+      "lat": "緯度",
+      "lon": "経度",
+      "updated_at": "更新日時"
+    },
+    "signal_codes": {
+      "_": "定型信号",
+      "code": "信号コード",
+      "name": "信号名",
+      "short_name": "短縮名",
+      "glass_text": "グラス表示文",
+      "position_rule": "ポジション指定",
+      "quantity_rule": "数量指定",
+      "quantity_unit": "数量の単位",
+      "has_direction": "方角あり",
+      "priority": "優先度",
+      "is_sos": "SOSか"
+    },
+    "instruction_codes": {
+      "_": "指示コード",
+      "code": "指示コード",
+      "name": "指示名",
+      "uses_position": "ポジションを使う",
+      "text_with_pos": "文(ポジションあり)",
+      "text_without_pos": "文(ポジションなし)",
+      "requires_response": "返事を求める",
+      "strength": "指示の強さ"
+    },
+    "devices": {
+      "_": "端末",
+      "id": "端末番号",
+      "owner_name": "持ち主名",
+      "registered": "登録済み",
+      "position_id": "ポジション番号",
+      "is_online": "接続中",
+      "via": "経路",
+      "battery": "電池残量",
+      "has_glass": "グラス接続",
+      "mode": "モード",
+      "lat": "緯度",
+      "lon": "経度",
+      "last_seen_at": "最終受信日時",
+      "last_signal_id": "最新信号番号",
+      "created_at": "作成日時"
+    },
+    "device_events": {
+      "_": "接続記録",
+      "id": "記録番号",
+      "device_id": "端末番号",
+      "kind": "種類",
+      "battery": "電池残量",
+      "created_at": "記録日時"
+    },
+    "channels": {
+      "_": "チャンネル",
+      "id": "チャンネル番号",
+      "kind": "種類",
+      "name": "チャンネル名",
+      "direct_device_id": "1対1の端末番号",
+      "created_at": "作成日時"
+    },
+    "channel_members": {
+      "_": "チャンネル参加",
+      "channel_id": "チャンネル番号",
+      "device_id": "端末番号"
+    },
+    "signals": {
+      "_": "受信信号",
+      "id": "信号番号",
+      "device_id": "端末番号",
+      "seq": "端末の連番",
+      "code": "信号コード",
+      "position_id": "ポジション番号",
+      "quantity": "数量",
+      "direction": "方角",
+      "is_out_of_range": "範囲外",
+      "via": "経路",
+      "lora_frame_id": "LoRaフレーム番号",
+      "device_ts": "端末の時刻",
+      "received_at": "受信日時",
+      "handled_at": "対応日時"
+    },
+    "lora_frames": {
+      "_": "LoRaフレーム",
+      "id": "フレーム番号",
+      "gateway_device_id": "出口の端末番号",
+      "raw": "生データ",
+      "rssi": "受信強度",
+      "snr": "SN比",
+      "age_ms": "滞留時間",
+      "is_valid_mic": "署名一致",
+      "received_at": "受信日時"
+    },
+    "voice_clips": {
+      "_": "音声",
+      "id": "音声番号",
+      "device_id": "端末番号",
+      "channel_id": "チャンネル番号",
+      "seq": "端末の連番",
+      "duration_ms": "長さ",
+      "bytes": "サイズ",
+      "status": "状態",
+      "text": "文字起こし",
+      "error": "エラー",
+      "message_id": "送信文番号",
+      "attempts": "試行回数",
+      "received_at": "受信日時",
+      "done_at": "完了日時"
+    },
+    "messages": {
+      "_": "送信文",
+      "id": "送信文番号",
+      "kind": "種類",
+      "dst_device_id": "宛先端末番号",
+      "channel_id": "チャンネル番号",
+      "from_device_id": "発言した端末番号",
+      "body": "本文",
+      "instruction_code": "指示コード",
+      "position_id": "ポジション番号",
+      "seq": "本部の連番",
+      "publish_state": "送信状態",
+      "sent_at": "送信日時"
+    },
+    "message_deliveries": {
+      "_": "配信状況",
+      "message_id": "送信文番号",
+      "device_id": "端末番号",
+      "via_at_send": "送信時の経路",
+      "is_skipped": "送れなかった",
+      "received_at": "受信確認日時",
+      "response": "返事",
+      "responded_at": "返事日時"
+    },
+    "events": {
+      "_": "送受信の原本",
+      "id": "記録番号",
+      "at": "日時",
+      "direction": "向き",
+      "topic": "トピック",
+      "payload": "本文",
+      "result": "結果",
+      "note": "理由"
+    },
+    "server_settings": {
+      "_": "サーバー設定",
+      "name": "設定名",
+      "value": "値"
+    },
+    "admins": {
+      "_": "管理者",
+      "id": "管理者番号",
+      "login_id": "ログインID",
+      "password_hash": "パスワードのハッシュ",
+      "name": "氏名",
+      "created_at": "作成日時"
+    }
+  }
+}
