@@ -1,0 +1,89 @@
+# DB の設計書と ER 図を db/init の SQL から作り直す
+#   main に入ったとき: 作り直して、変わっていればこのワークフローがコミットする
+#                     (ER 図の PDF・PNG は draw.io の本体で書き出す)
+#   PR のとき:         設計書と ER 図(drawio)が SQL と合っているかを確かめる
+#                     (合っていなければ失敗。手元で npm run db:docs を流してコミットする)
+# 中身は tools/db-docs.ts。手元でも npm run db:docs で同じものができる
+name: DB設計書
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/init/**"
+      - "tools/db-docs.ts"
+      - "tools/db-docs/**"
+      - "src/storage/mysql.ts"
+      - ".github/workflows/db-docs.yml"
+  pull_request:
+    paths:
+      - "db/init/**"
+      - "tools/db-docs.ts"
+      - "tools/db-docs/**"
+      - "src/storage/mysql.ts"
+      - "docs/DB設計書.*"
+      - "docs/DB_ER図.*"
+      - ".github/workflows/db-docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: db-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  db-docs:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: docs
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pdocs"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_ROOT_PASS: docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: 設計書が SQL と合っているか(PR)
+        if: github.event_name == 'pull_request'
+        run: npm run db:docs:check
+
+      - name: draw.io を入れる(main。ER 図の PDF・PNG の書き出し用)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo jgraph/drawio-desktop --pattern 'drawio-amd64-*.deb' --dir /tmp/drawio
+          sudo apt-get update
+          sudo apt-get install -y xvfb fonts-noto-cjk /tmp/drawio/*.deb
+
+      - name: 作り直してコミット(main)
+        if: github.event_name != 'pull_request'
+        env:
+          DRAWIO_BIN: drawio
+          DRAWIO_EXTRA_ARGS: --no-sandbox --disable-gpu
+        run: |
+          xvfb-run -a npm run db:docs
+          git add docs/DB設計書.md docs/DB設計書.html docs/DB_ER図.drawio docs/DB_ER図.pdf docs/DB_ER図.png
+          if git diff --cached --quiet; then
+            echo "設計書は最新です"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: DB設計書と ER 図を db/init から作り直した(自動)"
+          git push

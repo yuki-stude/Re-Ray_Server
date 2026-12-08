@@ -8,6 +8,7 @@ MySQL のコンテナを**はじめて**起動したときに、ここにある 
 | `02_seed.sql` | 一覧表の最初の中身(ポジション・定型信号・指示コード。仮) | DB の担当(`src/storage/seed.ts` と同じ中身にそろえる) |
 | `03_server.sql` | サーバーが B 案に足してほしいもの(外部キーを外す、`events`、`registered` など。2026-11-24 にチャンネル・設定の版・音声・`devices.mode`・本文 255 文字を追加)。DB修正依頼の案(`docs/DB案の比較_2026-11-06.md` §6・§7) | サーバー(DB の担当が取り込んだら消す) |
 
+- **DB の設計書(ER 図・テーブル定義書)は `docs/DB設計書.md`・`docs/DB_ER図.drawio`(＋PDF・PNG)に自動で作る**(`npm run db:docs`。ここの SQL が変わると GitHub Actions が作り直す)。表・列の説明は SQL の行末の `-- コメント` から取るので、列を足すときはコメントも書く。ER 図の日本語名は `tools/db-docs/config.json` の `logicalNames` に足す(無いと英語の名前のまま出る)。
 - 2回目以降の起動では流れない。表を作り直すときは `docker compose down -v` で DB のデータごと消してから起動する(**データが全部消える**ので注意)。
 - データを消さずに手で流すときは、名前の順に 01 → 02 → 03(01 は表を全部消して作り直す):
   `Get-Content db/init/01_schema.sql | docker compose exec -T mysql mysql -uroot -p reray`(PowerShell。02・03 も同じ)

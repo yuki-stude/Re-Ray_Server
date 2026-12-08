@@ -21,7 +21,9 @@
     "docker:app": "docker compose --profile app up -d --build",
     "test:mysql": "tsx --test src/storage/mysql.integration.ts",
     "web:mock": "node web/serve.js",
-    "load-test": "tsx tools/load-test.ts"
+    "load-test": "tsx tools/load-test.ts",
+    "db:docs": "tsx tools/db-docs.ts",
+    "db:docs:check": "tsx tools/db-docs.ts --check"
   },
   "repository": {
     "type": "git",

@@ -97,7 +97,8 @@ flowchart LR
 | 全体の作りと考え方 | `docs/ARCHITECTURE_2026-10-23.md` |
 | 文字起こしの災害用・普段用と作る順番 | `docs/ARCHITECTURE_2026-10-23.md` §12 |
 | MQTT の JSON、API の形 | `docs/INTERFACES_2026-10-23.md` |
-| DB のテーブル | `docs/DATA_MODEL_2026-10-23.md` |
+| **DB の設計書(ER 図・テーブル定義書。いまの SQL から自動生成)** | `docs/DB設計書.md`(印刷用は `docs/DB設計書.html`)、ER 図は `docs/DB_ER図.drawio`・`.pdf`・`.png`。手で直さない。`db/init` が変わると GitHub Actions が作り直す。手元では `npm run db:docs` |
+| DB のテーブル(10/23 時点の考え方) | `docs/DATA_MODEL_2026-10-23.md` |
 | MQTT・DB で必ず渡す項目(早見表) | `docs/FIELDS_2026-10-23.md` |
 | 受け取ったものを DB・送り先に何を渡すか(例つき) | `docs/DATAFLOW_2026-10-23.md` |
 | 定型信号・救援コードの形、数量 `n`・方角 `dir`、定型信号の一覧(叩き台) | `docs/SIGNAL_FORMAT_2026-10-23.md` |
