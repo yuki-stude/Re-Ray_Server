@@ -36,6 +36,8 @@ export class FakeDevice {
   mode: DeviceMode;
   /** 送った seq → 「本部に届いた」が来たか */
   readonly hqAcked = new Map<number, boolean>();
+  /** 信号を最初に送ったときの ts。送り直しでは同じ ts を使う(端末の決まり: seq・ts を変えない) */
+  private readonly signalTs = new Map<number, number>();
   private readonly url: string;
   private readonly no: number;
   private seq = Math.floor(Math.random() * 65536); // 端末と同じく、起動時の乱数から(修正案 #3)
@@ -112,11 +114,13 @@ export class FakeDevice {
   sendSignal(code: number, o: { n?: number; dir?: number; pos?: number } = {}): number {
     const seq = this.nextSeq();
     this.hqAcked.set(seq, false);
+    this.signalTs.set(seq, unixNow());
     this.publishSignal(seq, code, o);
     return seq;
   }
 
-  /** 同じ seq でもう一度送る(送り直し・重複の試験用) */
+  /** 同じ seq・同じ ts でもう一度送る(送り直し・重複の試験用)
+   *  2026-12-08: ts を付け直していたので、本物の端末の送り直し(seq・ts を変えない)と形が違っていた */
   resendSignal(seq: number, code: number): void {
     this.publishSignal(seq, code, {});
   }
@@ -128,7 +132,7 @@ export class FakeDevice {
 
   private publishSignal(seq: number, code: number, o: { n?: number; dir?: number; pos?: number }): void {
     this.publish("signal", {
-      v: 1, type: "signal", src: this.id, seq, ts: unixNow(), code, pos: o.pos ?? this.pos, via: this.via,
+      v: 1, type: "signal", src: this.id, seq, ts: this.signalTs.get(seq) ?? unixNow(), code, pos: o.pos ?? this.pos, via: this.via,
       ...(o.n !== undefined && { n: o.n }), ...(o.dir !== undefined && { dir: o.dir }),
     }, 1);
   }
