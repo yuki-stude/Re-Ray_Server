@@ -49,7 +49,9 @@ a:hover { text-decoration-color: currentColor; }
   border-right: 1px solid var(--line); padding: 18px 12px;
   display: flex; flex-direction: column; gap: 2px;
 }
-.brand { font-weight: 700; font-size: 15px; padding: 0 10px 18px; text-decoration: none; white-space: nowrap; }
+/* 押すと左の欄を縮小・元に戻す（2026-12-15。前は端末一覧へのリンク） */
+.brand { font: inherit; font-weight: 700; font-size: 15px; color: inherit; text-align: left; background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; padding: 4px 10px; margin: -4px 0 14px; white-space: nowrap; }
+.brand:hover { background: var(--hover); }
 .brand small { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 13px; }
 .side nav { display: flex; flex-direction: column; gap: 2px; }
 .side nav a { display: block; padding: 7px 10px; color: var(--text-2); border-radius: var(--radius-s); text-decoration: none; }
@@ -61,6 +63,16 @@ a:hover { text-decoration-color: currentColor; }
 .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .live.down i { background: #f59e0b; }
 .mode-badge { align-self: flex-start; border: 1px dashed var(--line-strong); color: var(--text-2); padding: 1px 8px; border-radius: 999px; }
+
+/* 縮小しているとき（2026-12-15 追加）。メニューを隠し、時計と「自動更新」の点（失敗すると黄色）だけ残す */
+.side-closed .side nav, .side-closed .brand small, .side-closed .live span, .side-closed .mode-badge { display: none; }
+@media (min-width: 761px) {
+  body.side-closed { grid-template-columns: 76px minmax(0, 1fr); }
+  .side-closed .side { padding: 18px 6px; }
+  .side-closed .brand { padding: 4px 0; text-align: center; }
+  .side-closed .side-foot { padding: 0; align-items: center; }
+  .side-closed .clock { font-size: 13px; letter-spacing: 0; }
+}
 
 /* ---- SOS（どの画面でも、中身の一番上に出る） ---- */
 .sos-bar { position: sticky; top: 0; z-index: 9; padding: 16px 36px 0; background: var(--bg); display: flex; flex-direction: column; gap: 8px; }
@@ -180,6 +192,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--m
 .glass.is-empty .text { color: #52525b; font-weight: 400; font-size: 14px; }
 
 .delivery { padding: 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--hover); }
+/* 2026-12-15 追加: 返事の数と、まだ返事がない人 */
+.reply-count { margin-top: 8px; font-size: 18px; }
+.reply-count strong { font-size: 32px; }
+.reply-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.reply-left a { padding: 4px 12px; border-radius: var(--radius-s); border: 1px solid var(--sos-line); background: var(--sos-bg); color: var(--sos); font-weight: 600; }
 
 /* ---- 端末の詳細 ---- */
 .device-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
@@ -207,7 +224,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--m
   body { grid-template-columns: minmax(0, 1fr); }
   body > :not(.side) { grid-column: 1; }
   .side { grid-row: auto; position: static; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  .brand { padding: 0 8px 0 4px; }
+  .brand { padding: 4px 8px; margin: 0; }
   .brand small, .side-foot .live, .side-foot .mode-badge { display: none; }
   .side nav { flex-direction: row; }
   .side nav a { white-space: nowrap; padding: 6px 9px; }

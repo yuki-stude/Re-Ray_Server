@@ -196,6 +196,15 @@ const PAGES = [
   ['devices.html', '端末の登録'],
 ];
 
+// 左の欄を縮小しているか。ページを移っても同じになるように、ブラウザに覚えさせる（2026-12-15 追加）
+const SIDE_CLOSED_KEY = 'reray-side-closed';
+function setSideClosed(closed) {
+  document.body.classList.toggle('side-closed', closed);
+  const btn = $('#side-toggle');
+  btn.setAttribute('aria-expanded', String(!closed));
+  btn.title = closed ? 'メニューを開く' : 'メニューを縮小する';
+}
+
 function renderHeader(activeFile) {
   const nav = PAGES.map(([file, label]) =>
     `<a href="${file}" class="${file === activeFile ? 'active' : ''}">${label}</a>`).join('');
@@ -203,8 +212,8 @@ function renderHeader(activeFile) {
     : CONFIG.DEV_TOOLS ? '<span class="mode-badge">偽の端末あり</span>' : '';
   document.body.insertAdjacentHTML('afterbegin', `
     <aside class="side">
-      <a class="brand" href="index.html">Re-Ray<small>本部</small></a>
-      <nav>${nav}</nav>
+      <button type="button" class="brand" id="side-toggle" aria-controls="side-nav">Re-Ray<small>本部</small></button>
+      <nav id="side-nav">${nav}</nav>
       <div class="side-foot">
         <span class="clock" id="clock"></span>
         <span class="live" id="live"><i></i><span>自動更新中</span></span>
@@ -213,6 +222,13 @@ function renderHeader(activeFile) {
     </aside>
     <div id="sos-bar" class="sos-bar" hidden></div>
     <div id="error-bar" class="error-bar" hidden></div>`);
+
+  setSideClosed(localStorage.getItem(SIDE_CLOSED_KEY) === '1');
+  $('#side-toggle').addEventListener('click', () => {
+    const closed = !document.body.classList.contains('side-closed');
+    setSideClosed(closed);
+    localStorage.setItem(SIDE_CLOSED_KEY, closed ? '1' : '0');
+  });
 
   const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString('ja-JP', { hour12: false }); };
   tick(); setInterval(tick, 1000);
@@ -421,6 +437,17 @@ async function mountSendForm(el, { deviceId = null, onSent } = {}) {
   await refreshTargets();
 }
 
+// 指示を送ったあとの「返事 4 / 5台」と、まだ返事がない人の名前（押すと詳細へ）。2026-12-15 追加
+// 人数だけだと、だれを探しに行けばいいか分からないため。LoRa中で送れなかった人は数えない
+function replyHtml(m) {
+  if (!m.requires_response) return '';
+  const asked = m.deliveries.filter(x => !x.skipped);
+  const left = asked.filter(x => !x.response);
+  return `<div class="reply-count">返事 <strong>${asked.length - left.length}</strong> / ${asked.length}台</div>
+    ${left.length ? `<div class="reply-left">まだ返事がない: ${left.map(x =>
+      `<a href="device.html?id=${x.device_id}">${esc(x.owner_name || deviceLabel(x.device_id))}</a>`).join('')}</div>` : ''}`;
+}
+
 // 送ったあと、届いた数を 2 秒ごとに更新する（全部決まるか 2 分たったら止める）
 function watchDelivery(el, messageId) {
   const started = Date.now();
@@ -431,7 +458,7 @@ function watchDelivery(el, messageId) {
       ? m.deliveries.filter(x => x.received_at && !x.response).length : 0;
     el.innerHTML = `<div class="delivery">
       <strong>${d.waiting ? '届くのを待っています' : '送りました'}（#${m.id}）</strong> ${esc(m.text)}<br>
-      <span class="muted">${deliveryText(d)}</span></div>`;
+      <span class="muted">${deliveryText(d)}</span>${replyHtml(m)}</div>`;
     if ((!d.waiting && !waitingResp) || Date.now() - started > 120000) stop();
   });
 }
